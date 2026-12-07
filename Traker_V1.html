@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitor de Suministros de Impresión</title>
+  <!-- Librería SheetJS para leer y exportar archivos Excel (.xlsx) en local -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #1e293b;
+      --heading: #0f172a;
+      --label: #334155;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --border: #e2e8f0;
+      --input-border: #cbd5e1;
+      --input-bg: #ffffff;
+      --btn-sec-bg: #e2e8f0;
+      --btn-sec-text: #334155;
+      --btn-sec-hover: #cbd5e1;
+      --privacy-bg: #e0f2fe;
+      --privacy-text: #0369a1;
+      --danger-bg: #fee2e2;
+      --danger-text: #b91c1c;
+      --warn-bg: #fef3c7;
+      --warn-text: #b45309;
+      --ok-bg: #dcfce7;
+      --ok-text: #15803d;
+      --bar-track-bg: #ffffff;
+      --bar-track-border: #94a3b8;
+      --bar-black: #0f172a;
+    }
+
+    body.dark-mode {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --surface-alt: #273449;
+      --text: #e2e8f0;
+      --heading: #f8fafc;
+      --label: #cbd5e1;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --border: #334155;
+      --input-border: #475569;
+      --input-bg: #0f172a;
+      --btn-sec-bg: #334155;
+      --btn-sec-text: #e2e8f0;
+      --btn-sec-hover: #475569;
+      --privacy-bg: #0c4a6e;
+      --privacy-text: #7dd3fc;
+      --danger-bg: #450a0a;
+      --danger-text: #fca5a5;
+      --warn-bg: #451a03;
+      --warn-text: #fcd34d;
+      --ok-bg: #052e16;
+      --ok-text: #86efac;
+      --bar-track-bg: #0f172a;
+      --bar-track-border: #64748b;
+      --bar-black: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      background-color: var(--bg);
+      color: var(--text);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .container {
+      max-width: 1580px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      color: var(--heading);
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .privacy-badge {
+      background: var(--privacy-bg);
+      color: var(--privacy-text);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--heading);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+      transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .theme-toggle:hover {
+      background: var(--surface-alt);
+      transform: translateY(-1px);
+    }
+
+    .theme-toggle svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--label);
+    }
+
+    input[type="file"],
+    input[type="number"],
+    input[type="date"],
+    input[type="text"],
+    select {
+      padding: 8px 10px;
+      border: 1px solid var(--input-border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      background: var(--input-bg);
+      color: var(--text);
+      width: 100%;
+    }
+
+    body.dark-mode input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+    }
+
+    .range-inputs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .range-inputs input {
+      width: 72px;
+    }
+
+    .checkbox-group {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .supplies-checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      background: var(--surface-alt);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .checkbox-item.group-highlight {
+      border-color: var(--primary);
+      background: var(--privacy-bg);
+      color: var(--privacy-text);
+    }
+
+    .checkbox-item input {
+      accent-color: var(--primary);
+      width: 16px;
+      height: 16px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 16px;
+    }
+
+    .selection-info {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-left: auto;
+    }
+
+    button {
+      padding: 9px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-accent {
+      background: #7c3aed;
+      color: #fff;
+    }
+
+    .btn-accent:hover {
+      background: #6d28d9;
+    }
+
+    .btn-success {
+      background: #059669;
+      color: #fff;
+    }
+
+    .btn-success:hover {
+      background: #047857;
+    }
+
+    .btn-secondary {
+      background: var(--btn-sec-bg);
+      color: var(--btn-sec-text);
+    }
+
+    .btn-secondary:hover {
+      background: var(--btn-sec-hover);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .alert-banner {
+      display: none;
+      padding: 14px 18px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      border-left: 5px solid;
+    }
+
+    .alert-warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-color: #d97706;
+    }
+
+    .alert-ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border-color: #16a34a;
+    }
+
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--heading);
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    th {
+      background: var(--surface-alt);
+      text-align: left;
+      padding: 12px 10px;
+      font-weight: 600;
+      color: var(--label);
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tr:hover {
+      background: var(--surface-alt);
+    }
+
+    tr.row-selected {
+      background: rgba(59, 130, 246, 0.12);
+    }
+
+    .row-chk {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .ip-cell {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 0.85rem;
+      color: var(--heading);
+    }
+
+    /* Barras gráficas estilo monitor de impresora */
+    .supply-bars-container {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 310px;
+    }
+
+    .supply-bar-row {
+      display: grid;
+      grid-template-columns: minmax(175px, 1fr) 92px 42px;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.81rem;
+    }
+
+    .supply-bar-name {
+      text-align: right;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .supply-bar-name.is-zero-text {
+      color: var(--danger-text);
+      font-weight: 700;
+    }
+
+    .supply-track {
+      width: 92px;
+      height: 15px;
+      background: var(--bar-track-bg);
+      border: 1px solid var(--bar-track-border);
+      border-radius: 2px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .supply-track.is-zero-track {
+      border-color: #dc2626;
+      background: rgba(220, 38, 38, 0.08);
+    }
+
+    .supply-fill {
+      height: 100%;
+      transition: width 0.25s ease;
+    }
+
+    .fill-black   { background-color: var(--bar-black); }
+    .fill-cyan    { background-color: #00e5ff; }
+    .fill-magenta { background-color: #ff00e5; }
+    .fill-yellow  { background-color: #facc15; }
+    .fill-gray    { background-color: #78716c; }
+
+    .supply-pct-text {
+      text-align: right;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--heading);
+    }
+
+    .supply-pct-text.is-zero-text {
+      color: var(--danger-text);
+    }
+
+    .single-bar-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cat-tag {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      opacity: 0.75;
+      font-weight: 700;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-zero {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+    }
+
+    .badge-low {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    .badge-ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Control de Suministros Críticos</h1>
+        <p class="subtitle">Visualización gráfica por color de consumible, selección puntual de registros y auditoría.</p>
+      </div>
+      <div class="header-actions">
+        <div class="privacy-badge">🔒 Procesamiento 100% local en tu navegador</div>
+        <button id="themeToggle" class="theme-toggle" type="button" title="Cambiar a modo nocturno" aria-label="Cambiar tema">
+          <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Panel de Controles -->
+    <div class="panel">
+      <div class="controls-grid">
+        <div class="control-group">
+          <label for="fileInput">1. Cargar archivo Excel (.xlsx / .xls)</label>
+          <input type="file" id="fileInput" accept=".xlsx, .xls" />
+        </div>
+
+        <div class="control-group">
+          <label>2. Rango de Porcentaje (%)</label>
+          <div class="range-inputs">
+            <input type="number" id="minPct" value="0" min="0" max="100" />
+            <span>a</span>
+            <input type="number" id="maxPct" value="20" min="0" max="100" />
+            <span>%</span>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label for="refDate">3. Fecha actual (Auditoría)</label>
+          <input type="date" id="refDate" />
+        </div>
+
+        <div class="control-group">
+          <label for="brandFilter">4. Marca (Manufacturer)</label>
+          <select id="brandFilter" disabled>
+            <option value="">-- Todas las marcas --</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="accountFilter">5. Nombre de Cuenta</label>
+          <select id="accountFilter" disabled>
+            <option value="">-- Todas las cuentas --</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="supplySelectFilter">6. Suministro específico (Supply Name)</label>
+          <select id="supplySelectFilter" disabled>
+            <option value="">-- Todos los suministros --</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="ipFilter">7. Dirección IP</label>
+          <input type="text" id="ipFilter" placeholder="Ej: 192.168.1. o 10.20." />
+        </div>
+
+        <div class="control-group">
+          <label for="searchBox">8. Serie, modelo o ubicación</label>
+          <input type="text" id="searchBox" placeholder="Ej: AM-C400, RICOH, AEROPUERTO..." />
+        </div>
+      </div>
+
+      <!-- Filtros de Categorías y Agrupación -->
+      <div class="checkbox-group">
+        <div class="supplies-checks">
+          <label class="checkbox-item" title="Lexmark, Brother, Ricoh (Tóner) y Samsung (Negro y Color)">
+            <input type="checkbox" id="chkToner" checked /> Tóner (Negro y Color)
+          </label>
+          <label class="checkbox-item" title="Tintas Epson (Cartridges, Supply Units, Ink Bottle, 13K, 748, SJIC41P)">
+            <input type="checkbox" id="chkTinta" checked /> Tinta Epson
+          </label>
+          <label class="checkbox-item" title="Imaging Unit, Black Drum (Brother), Black Imaging Unit (Samsung), Photo Drum, Imaging Kit, ITU">
+            <input type="checkbox" id="chkUI" checked /> Unidad de Imagen (UI / Drum)
+          </label>
+          <label class="checkbox-item" title="Maintenance Kit (100K/200K/300K/600K), Fuser Unit (Brother), Fuser y Cajas de Mantenimiento Epson (Maintenance Cartridge / Box)">
+            <input type="checkbox" id="chkKit" checked /> Kit / Caja Mantenimiento
+          </label>
+        </div>
+
+        <label class="checkbox-item group-highlight" title="Combina en una sola fila todos los suministros bajos de la misma impresora">
+          <input type="checkbox" id="chkGroupByPrinter" checked /> Agrupar por impresora (1 fila por equipo)
+        </label>
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" id="btnApply" disabled>Aplicar Filtros</button>
+        <button class="btn-accent" id="btnApplySelected" disabled>Aplicar y Ver Solo Marcados</button>
+        <button class="btn-secondary" id="btnShowAllFiltered" disabled>Mostrar Todos los Filtrados</button>
+        <button class="btn-secondary" id="btnClearMarks" disabled>Quitar Marcas</button>
+        <button class="btn-secondary" id="btnReset" disabled>Limpiar Filtros</button>
+        <button class="btn-success" id="btnExport" disabled>Exportar a Excel (.xlsx)</button>
+        <span class="selection-info" id="selectionCounter">0 registro(s) marcado(s)</span>
+      </div>
+    </div>
+
+    <!-- Banner de Alerta de Auditoría -->
+    <div id="auditBanner" class="alert-banner"></div>
+
+    <!-- Tarjetas de Resumen -->
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-label" id="lblStatTotal">Equipos en Tabla</div>
+        <div class="stat-value" id="statTotal">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Suministros Agotados (0%)</div>
+        <div class="stat-value" style="color: var(--danger-text);" id="statZero">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Suministros Bajos</div>
+        <div class="stat-value" id="statSuppliesCount">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Auditoría Desactualizada</div>
+        <div class="stat-value" style="color: var(--warn-text);" id="statOutdated">0</div>
+      </div>
+    </div>
+
+    <!-- Tabla de Resultados -->
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 36px;">
+              <input type="checkbox" id="chkSelectAllRows" class="row-chk" title="Marcar o desmarcar todos los registros visibles" disabled />
+            </th>
+            <th id="thLevel">Nivel Mín. %</th>
+            <th>Nombre de Cuenta</th>
+            <th>Dirección IP</th>
+            <th>Serial Number</th>
+            <th>Marca</th>
+            <th>Modelo</th>
+            <th>Ubicación (Location)</th>
+            <th id="thSupplies">Niveles de Suministros</th>
+            <th>Última Auditoría</th>
+            <th>Estado Auditoría</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr>
+            <td colspan="11" class="empty-state">
+              Selecciona tu archivo Excel arriba para comenzar.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // Lógica de Modo Claro / Nocturno
+    const themeToggle = document.getElementById('themeToggle');
+    const iconMoon = document.getElementById('iconMoon');
+    const iconSun = document.getElementById('iconSun');
+
+    function setDarkMode(isDark) {
+      document.body.classList.toggle('dark-mode', isDark);
+      iconMoon.style.display = isDark ? 'none' : 'block';
+      iconSun.style.display = isDark ? 'block' : 'none';
+      themeToggle.title = isDark ? 'Cambiar a modo claro' : 'Cambiar a modo nocturno';
+      localStorage.setItem('themePreference', isDark ? 'dark' : 'light');
+    }
+
+    if (localStorage.getItem('themePreference') === 'dark') {
+      setDarkMode(true);
+    }
+
+    themeToggle.addEventListener('click', () => {
+      const isCurrentlyDark = document.body.classList.contains('dark-mode');
+      setDarkMode(!isCurrentlyDark);
+    });
+
+    // Catálogo completo actualizado (Lexmark, Brother, Epson, Ricoh, Samsung)
+    const CATALOGO_SUMINISTROS = {
+      toner: new Set([
+        'black cartridge',
+        'black toner',
+        'cyan cartridge',
+        'magenta cartridge',
+        'yellow cartridge',
+        'cyan toner',
+        'magenta toner',
+        'yellow toner',
+        'tóner',
+        'toner',
+        'black toner cartridge'
+      ]),
+      tinta: new Set([
+        'black ink supply unit t12b1/t12c1',
+        'black ink cartridge t08k1',
+        'cyan ink cartridge t08k2',
+        'magenta ink cartridge t08k3',
+        'yellow ink cartridge t08k4',
+        'black ink supply unit t11a1/t11b1',
+        'cyan ink supply unit t11a2',
+        'magenta ink supply unit t11a3',
+        'yellow ink supply unit t11a4',
+        'black ink bottle',
+        'black ink cartridge 748, 748xl, 748xxl',
+        'cyan ink cartridge 748, 748xl, 748xxl',
+        'magenta ink cartridge 748, 748xl, 748xxl',
+        'yellow ink cartridge 748, 748xl, 748xxl',
+        'black ink cartridge sjic41p-bk',
+        'cyan ink cartridge sjic41p-c',
+        'magenta ink cartridge sjic41p-m',
+        'yellow ink cartridge sjic41p-y',
+        'black ink supply unit 13g-setup',
+        'cyan ink supply unit 13g-setup',
+        'magenta ink supply unit 13g-setup',
+        'yellow ink supply unit 13g-setup',
+        'black ink supply unit 13k',
+        'cyan ink supply unit 13k',
+        'magenta ink supply unit 13k',
+        'yellow ink supply unit 13k'
+      ]),
+      ui: new Set([
+        'imaging unit',
+        'black drum',
+        'imaging kit',
+        'itu',
+        'black imaging unit',
+        'photo drum:black'
+      ]),
+      kit: new Set([
+        'maintenance kit',
+        '200k maintenance kit',
+        '300k maintenance kit',
+        '600k maintenance kit',
+        'fuser unit',
+        'fuser',
+        'maintenance cartridge c9382',
+        'maintenance cartridge c9372',
+        'maintenance cartridge t6714',
+        'maintenance cartridge t6712',
+        'maintenance boxsjmb4000'
+      ])
+    };
+
+    function isMaintenanceBox(supplyNameLower) {
+      return (
+        CATALOGO_SUMINISTROS.kit.has(supplyNameLower) &&
+        (supplyNameLower.includes('maintenance cartridge') || supplyNameLower.includes('maintenance box'))
+      ) || supplyNameLower.startsWith('maintenance cartridge') || supplyNameLower.startsWith('maintenance box');
+    }
+
+    function isKitOrBox(supplyNameLower) {
+      return CATALOGO_SUMINISTROS.kit.has(supplyNameLower) || isMaintenanceBox(supplyNameLower);
+    }
+
+    function getSupplyCategoryLabel(supplyName, brand) {
+      const s = String(supplyName || '').trim().toLowerCase();
+      const b = String(brand || '').trim().toUpperCase();
+
+      if (CATALOGO_SUMINISTROS.toner.has(s)) return 'Tóner';
+      if (CATALOGO_SUMINISTROS.tinta.has(s)) return 'Tinta';
+      if (CATALOGO_SUMINISTROS.ui.has(s)) {
+        return (s === 'black drum' && b === 'BROTHER') ? 'UI Brother' : 'UI';
+      }
+      if (isMaintenanceBox(s)) return 'Caja Mant.';
+      if (CATALOGO_SUMINISTROS.kit.has(s)) {
+        return (s === 'fuser unit' && b === 'BROTHER') ? 'Kit Mant. Brother' : 'Kit Mant.';
+      }
+      return '';
+    }
+
+    // Determina el color de la barra según el nombre del suministro (igual que un monitor de impresora)
+    function getSupplyBarColorClass(supplyName) {
+      const s = String(supplyName || '').trim().toLowerCase();
+
+      // Unidades de imagen, tambores, fusores y cajas de mantenimiento van en gris
+      if (CATALOGO_SUMINISTROS.ui.has(s) || isKitOrBox(s)) {
+        return 'fill-gray';
+      }
+
+      if (s.includes('cyan') || s.endsWith('-c')) return 'fill-cyan';
+      if (s.includes('magenta') || s.endsWith('-m')) return 'fill-magenta';
+      if (s.includes('yellow') || s.endsWith('-y')) return 'fill-yellow';
+      if (s.includes('black') || s.includes('tóner') || s.includes('toner') || s.endsWith('-bk')) {
+        return 'fill-black';
+      }
+
+      return 'fill-gray';
+    }
+
+    function isSupplyCategoryEnabled(supplyName) {
+      const s = String(supplyName || '').trim().toLowerCase();
+      if (document.getElementById('chkToner').checked && CATALOGO_SUMINISTROS.toner.has(s)) return true;
+      if (document.getElementById('chkTinta').checked && CATALOGO_SUMINISTROS.tinta.has(s)) return true;
+      if (document.getElementById('chkUI').checked && CATALOGO_SUMINISTROS.ui.has(s)) return true;
+      if (document.getElementById('chkKit').checked && isKitOrBox(s)) return true;
+      return false;
+    }
+
+    let rawData = [];
+    let allFilteredRows = [];
+    let visibleRows = [];
+    let markedRowIds = new Set();
+    let onlyShowMarked = false;
+
+    // Inicializar fecha actual local en formato YYYY-MM-DD
+    const todayLocal = new Date();
+    const yyyy = todayLocal.getFullYear();
+    const mm = String(todayLocal.getMonth() + 1).padStart(2, '0');
+    const dd = String(todayLocal.getDate()).padStart(2, '0');
+    document.getElementById('refDate').value = `${yyyy}-${mm}-${dd}`;
+
+    const fileInput = document.getElementById('fileInput');
+    const brandFilter = document.getElementById('brandFilter');
+    const accountFilter = document.getElementById('accountFilter');
+    const supplySelectFilter = document.getElementById('supplySelectFilter');
+    const ipFilter = document.getElementById('ipFilter');
+    const searchBox = document.getElementById('searchBox');
+    const chkGroupByPrinter = document.getElementById('chkGroupByPrinter');
+    const chkSelectAllRows = document.getElementById('chkSelectAllRows');
+    const btnApply = document.getElementById('btnApply');
+    const btnApplySelected = document.getElementById('btnApplySelected');
+    const btnShowAllFiltered = document.getElementById('btnShowAllFiltered');
+    const btnClearMarks = document.getElementById('btnClearMarks');
+    const btnReset = document.getElementById('btnReset');
+    const btnExport = document.getElementById('btnExport');
+    const selectionCounter = document.getElementById('selectionCounter');
+
+    function getColumnValue(row, possibleNames) {
+      const keys = Object.keys(row);
+      const normalize = str => str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+
+      for (const target of possibleNames) {
+        const normTarget = normalize(target);
+        const foundKey = keys.find(k => normalize(k) === normTarget);
+        if (foundKey !== undefined && row[foundKey] !== null && row[foundKey] !== undefined) {
+          return String(row[foundKey]).trim();
+        }
+      }
+      return '';
+    }
+
+    function updateSelectionCounter() {
+      const count = markedRowIds.size;
+      selectionCounter.textContent = `${count} registro${count === 1 ? '' : 's'} marcado${count === 1 ? '' : 's'}`;
+      btnApplySelected.disabled = count === 0;
+      btnClearMarks.disabled = count === 0;
+    }
+
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        const data = new Uint8Array(evt.target.result);
+        const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+        const sheetName = workbook.SheetNames.includes('Report') ? 'Report' : workbook.SheetNames[0];
+        const sheet = workbook.Sheets[sheetName];
+
+        rawData = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+        markedRowIds.clear();
+        onlyShowMarked = false;
+        updateSelectionCounter();
+        populateDropdowns(rawData);
+
+        btnApply.disabled = false;
+        btnShowAllFiltered.disabled = false;
+        btnReset.disabled = false;
+        brandFilter.disabled = false;
+        accountFilter.disabled = false;
+        supplySelectFilter.disabled = false;
+        chkSelectAllRows.disabled = false;
+        applyFilters();
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    function populateDropdowns(rows) {
+      const accounts = new Set();
+      const brands = new Set();
+
+      rows.forEach(row => {
+        const acc = getColumnValue(row, ['Nombre de Cuenta', 'Cuenta', 'Account Name', 'Account']);
+        if (acc) accounts.add(acc);
+
+        const brand = getColumnValue(row, ['Manufacturer', 'Marca', 'Brand']);
+        if (brand) brands.add(brand);
+      });
+
+      const sortedBrands = Array.from(brands).sort((a, b) => a.localeCompare(b));
+      brandFilter.innerHTML = `<option value="">-- Todas las marcas (${sortedBrands.length}) --</option>`;
+      sortedBrands.forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = b;
+        opt.textContent = b;
+        brandFilter.appendChild(opt);
+      });
+
+      const sortedAccounts = Array.from(accounts).sort((a, b) => a.localeCompare(b));
+      accountFilter.innerHTML = `<option value="">-- Todas las cuentas (${sortedAccounts.length}) --</option>`;
+      sortedAccounts.forEach(acc => {
+        const opt = document.createElement('option');
+        opt.value = acc;
+        opt.textContent = acc;
+        accountFilter.appendChild(opt);
+      });
+
+      updateSupplyDropdown();
+    }
+
+    function updateSupplyDropdown() {
+      const currentSelection = supplySelectFilter.value;
+      const selectedBrand = brandFilter.value;
+      const suppliesSet = new Set();
+
+      rawData.forEach(row => {
+        const brandVal = getColumnValue(row, ['Manufacturer', 'Marca', 'Brand']);
+        if (selectedBrand && brandVal !== selectedBrand) return;
+
+        const supplyName = String(row['Supply Name'] || '').trim();
+        if (supplyName && isSupplyCategoryEnabled(supplyName)) {
+          suppliesSet.add(supplyName);
+        }
+      });
+
+      const sortedSupplies = Array.from(suppliesSet).sort((a, b) => a.localeCompare(b));
+      supplySelectFilter.innerHTML = `<option value="">-- Todos los suministros (${sortedSupplies.length}) --</option>`;
+
+      sortedSupplies.forEach(sup => {
+        const opt = document.createElement('option');
+        opt.value = sup;
+        opt.textContent = sup;
+        supplySelectFilter.appendChild(opt);
+      });
+
+      if (sortedSupplies.includes(currentSelection)) {
+        supplySelectFilter.value = currentSelection;
+      } else {
+        supplySelectFilter.value = '';
+      }
+    }
+
+    ['brandFilter', 'chkToner', 'chkTinta', 'chkUI', 'chkKit'].forEach(id => {
+      document.getElementById(id).addEventListener('change', () => {
+        if (rawData.length > 0) {
+          updateSupplyDropdown();
+          applyFilters();
+        }
+      });
+    });
+
+    ['minPct', 'maxPct', 'refDate', 'accountFilter', 'supplySelectFilter', 'chkGroupByPrinter'].forEach(id => {
+      document.getElementById(id).addEventListener('change', () => {
+        if (rawData.length > 0) applyFilters();
+      });
+    });
+
+    [ipFilter, searchBox].forEach(el => {
+      el.addEventListener('input', () => {
+        if (rawData.length > 0) applyFilters();
+      });
+    });
+
+    btnApply.addEventListener('click', () => {
+      onlyShowMarked = false;
+      applyFilters();
+    });
+
+    btnApplySelected.addEventListener('click', () => {
+      if (markedRowIds.size === 0) return;
+      onlyShowMarked = true;
+      refreshVisibleRows();
+    });
+
+    btnShowAllFiltered.addEventListener('click', () => {
+      onlyShowMarked = false;
+      refreshVisibleRows();
+    });
+
+    btnClearMarks.addEventListener('click', () => {
+      markedRowIds.clear();
+      onlyShowMarked = false;
+      updateSelectionCounter();
+      refreshVisibleRows();
+    });
+
+    btnReset.addEventListener('click', () => {
+      brandFilter.value = '';
+      accountFilter.value = '';
+      supplySelectFilter.value = '';
+      ipFilter.value = '';
+      searchBox.value = '';
+      markedRowIds.clear();
+      onlyShowMarked = false;
+      updateSelectionCounter();
+      if (rawData.length > 0) {
+        updateSupplyDropdown();
+        applyFilters();
+      }
+    });
+
+    chkSelectAllRows.addEventListener('change', (e) => {
+      const checked = e.target.checked;
+      visibleRows.forEach(r => {
+        if (checked) {
+          markedRowIds.add(r._rowKey);
+        } else {
+          markedRowIds.delete(r._rowKey);
+        }
+      });
+      updateSelectionCounter();
+      refreshVisibleRows();
+    });
+
+    function parseAuditDate(val) {
+      if (!val) return { dateStr: 'Sin fecha', fullStr: 'Sin fecha' };
+
+      let dateObj = null;
+      if (val instanceof Date && !isNaN(val)) {
+        dateObj = val;
+      } else if (typeof val === 'number') {
+        const parsed = XLSX.SSF.parse_date_code(val);
+        if (parsed) {
+          dateObj = new Date(parsed.y, parsed.m - 1, parsed.d, parsed.H, parsed.M, parsed.S);
+        }
+      } else {
+        const parsed = new Date(val);
+        if (!isNaN(parsed)) dateObj = parsed;
+      }
+
+      if (!dateObj) {
+        const str = String(val).trim();
+        return { dateStr: str.slice(0, 10), fullStr: str };
+      }
+
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      const hh = String(dateObj.getHours()).padStart(2, '0');
+      const min = String(dateObj.getMinutes()).padStart(2, '0');
+      const ss = String(dateObj.getSeconds()).padStart(2, '0');
+
+      return {
+        dateStr: `${y}-${m}-${d}`,
+        fullStr: `${y}-${m}-${d} ${hh}:${min}:${ss}`
+      };
+    }
+
+    function applyFilters() {
+      const minPct = parseFloat(document.getElementById('minPct').value) || 0;
+      const maxPct = parseFloat(document.getElementById('maxPct').value) ?? 20;
+      const refDate = document.getElementById('refDate').value;
+      const selectedBrand = brandFilter.value;
+      const selectedAccount = accountFilter.value;
+      const selectedSupply = supplySelectFilter.value;
+      const ipQuery = ipFilter.value.trim().toLowerCase();
+      const query = searchBox.value.trim().toLowerCase();
+      const groupByPrinter = chkGroupByPrinter.checked;
+
+      const individualMatched = rawData
+        .map((row, idx) => {
+          const levelNum = parseFloat(row['Level%']);
+          const serialVal = String(row['Serial Number'] || '').trim();
+          const brandVal = getColumnValue(row, ['Manufacturer', 'Marca', 'Brand']);
+          const accountVal = getColumnValue(row, ['Nombre de Cuenta', 'Cuenta', 'Account Name', 'Account']);
+          const ipVal = getColumnValue(row, ['Direccion IP', 'Dirección IP', 'IP', 'IP Address', 'Host Address']);
+          const locationVal = getColumnValue(row, ['Location', 'Ubicación', 'Ubicacion']);
+          const supplyName = String(row['Supply Name'] || '').trim();
+          const categoryLabel = getSupplyCategoryLabel(supplyName, brandVal);
+          const auditInfo = parseAuditDate(row['Last Supplies Audit Date']);
+          const isToday = auditInfo.dateStr === refDate;
+
+          let diffDays = null;
+          if (refDate && /^\d{4}-\d{2}-\d{2}$/.test(auditInfo.dateStr)) {
+            const d1 = new Date(refDate + 'T00:00:00');
+            const d2 = new Date(auditInfo.dateStr + 'T00:00:00');
+            diffDays = Math.round((d1 - d2) / (1000 * 60 * 60 * 24));
+          }
+
+          let alertaTexto = 'OK - Auditoría al día';
+          if (!isToday) {
+            alertaTexto = diffDays !== null
+              ? `ALERTA: No coincide (${auditInfo.dateStr} | ${diffDays} días dif.)`
+              : `ALERTA: No coincide (${auditInfo.dateStr})`;
+          }
+
+          const rowKey = `ROW|${idx}|${serialVal}|${supplyName}|${levelNum}`;
+
+          return {
+            ...row,
+            _rowKey: rowKey,
+            _serial: serialVal,
+            _brand: brandVal,
+            _account: accountVal,
+            _ip: ipVal,
+            _location: locationVal,
+            _supplyName: supplyName,
+            _category: categoryLabel,
+            _levelNum: levelNum,
+            _auditDateOnly: auditInfo.dateStr,
+            _auditFull: auditInfo.fullStr,
+            _isToday: isToday,
+            _alerta: alertaTexto
+          };
+        })
+        .filter(row => {
+          if (!isSupplyCategoryEnabled(row._supplyName)) return false;
+          if (isNaN(row._levelNum)) return false;
+          if (row._levelNum < minPct || row._levelNum > maxPct) return false;
+          if (selectedBrand && row._brand !== selectedBrand) return false;
+          if (selectedAccount && row._account !== selectedAccount) return false;
+          if (selectedSupply && row._supplyName !== selectedSupply) return false;
+          if (ipQuery && !row._ip.toLowerCase().includes(ipQuery)) return false;
+
+          if (query) {
+            const searchable = `${row._serial} ${row['Model']} ${row._location} ${row._brand} ${row._supplyName} ${row._category}`.toLowerCase();
+            if (!searchable.includes(query)) return false;
+          }
+
+          return true;
+        })
+        .sort((a, b) => {
+          if (a._levelNum !== b._levelNum) return a._levelNum - b._levelNum;
+          return String(a._serial).localeCompare(String(b._serial));
+        });
+
+      if (groupByPrinter) {
+        const groupedMap = new Map();
+
+        individualMatched.forEach(row => {
+          const serial = row._serial || `SIN-SERIE-${row._rowKey}`;
+          if (!groupedMap.has(serial)) {
+            groupedMap.set(serial, {
+              ...row,
+              _rowKey: `GRP|${serial}`,
+              _suppliesList: [{ name: row._supplyName, category: row._category, level: row._levelNum }],
+              _minLevel: row._levelNum,
+              _anyOutdated: !row._isToday
+            });
+          } else {
+            const existing = groupedMap.get(serial);
+            existing._suppliesList.push({ name: row._supplyName, category: row._category, level: row._levelNum });
+            if (row._levelNum < existing._minLevel) {
+              existing._minLevel = row._levelNum;
+            }
+            if (!row._isToday) {
+              existing._anyOutdated = true;
+              existing._isToday = false;
+              existing._alerta = row._alerta;
+              existing._auditFull = row._auditFull;
+            }
+          }
+        });
+
+        allFilteredRows = Array.from(groupedMap.values())
+          .map(item => {
+            item._suppliesList.sort((a, b) => a.level - b.level);
+            item._suppliesText = item._suppliesList
+              .map(s => `[${s.category}] ${s.name} (${s.level.toFixed(0)}%)`)
+              .join(' | ');
+            return item;
+          })
+          .sort((a, b) => {
+            if (a._minLevel !== b._minLevel) return a._minLevel - b._minLevel;
+            return String(a._serial).localeCompare(String(b._serial));
+          });
+      } else {
+        allFilteredRows = individualMatched.map(row => ({
+          ...row,
+          _minLevel: row._levelNum,
+          _suppliesList: [{ name: row._supplyName, category: row._category, level: row._levelNum }],
+          _suppliesText: `[${row._category}] ${row._supplyName}`
+        }));
+      }
+
+      refreshVisibleRows();
+    }
+
+    function refreshVisibleRows() {
+      const refDate = document.getElementById('refDate').value;
+      const groupByPrinter = chkGroupByPrinter.checked;
+
+      if (onlyShowMarked && markedRowIds.size > 0) {
+        visibleRows = allFilteredRows.filter(r => markedRowIds.has(r._rowKey));
+      } else {
+        onlyShowMarked = false;
+        visibleRows = allFilteredRows;
+      }
+
+      renderResults(refDate, groupByPrinter);
+    }
+
+    function renderSupplyGraphicRow(supplyObj) {
+      const pct = Math.max(0, Math.min(100, supplyObj.level));
+      const isZero = pct === 0;
+      const colorClass = getSupplyBarColorClass(supplyObj.name);
+
+      return `
+        <div class="supply-bar-row" title="[${supplyObj.category}] ${supplyObj.name}: ${pct.toFixed(0)}%">
+          <span class="supply-bar-name ${isZero ? 'is-zero-text' : ''}">${supplyObj.name}</span>
+          <div class="supply-track ${isZero ? 'is-zero-track' : ''}">
+            <div class="supply-fill ${colorClass}" style="width: ${pct}%;"></div>
+          </div>
+          <span class="supply-pct-text ${isZero ? 'is-zero-text' : ''}">${pct.toFixed(0)}%</span>
+        </div>
+      `;
+    }
+
+    function renderResults(refDate, groupByPrinter) {
+      const tbody = document.getElementById('tableBody');
+      const banner = document.getElementById('auditBanner');
+
+      document.getElementById('lblStatTotal').textContent = groupByPrinter ? 'Equipos en Tabla' : 'Registros en Tabla';
+      document.getElementById('thLevel').textContent = groupByPrinter ? 'Nivel Mín. %' : 'Nivel Gráfico';
+      document.getElementById('thSupplies').textContent = groupByPrinter ? 'Niveles de Suministros' : 'Suministro (Supply Name)';
+
+      let zeroCount = 0;
+      let totalSuppliesCount = 0;
+      visibleRows.forEach(r => {
+        totalSuppliesCount += r._suppliesList.length;
+        r._suppliesList.forEach(s => {
+          if (s.level === 0) zeroCount += 1;
+        });
+      });
+      const outdatedCount = visibleRows.filter(r => !r._isToday).length;
+
+      document.getElementById('statTotal').textContent = visibleRows.length;
+      document.getElementById('statZero').textContent = zeroCount;
+      document.getElementById('statSuppliesCount').textContent = totalSuppliesCount;
+      document.getElementById('statOutdated').textContent = outdatedCount;
+
+      if (visibleRows.length > 0) {
+        const allVisibleMarked = visibleRows.every(r => markedRowIds.has(r._rowKey));
+        chkSelectAllRows.checked = allVisibleMarked;
+      } else {
+        chkSelectAllRows.checked = false;
+      }
+
+      if (visibleRows.length > 0) {
+        banner.style.display = 'block';
+        const modeNote = onlyShowMarked ? ' <em>(Mostrando solo registros marcados)</em>' : '';
+        if (outdatedCount > 0) {
+          banner.className = 'alert-banner alert-warn';
+          banner.innerHTML = `⚠️ <strong>ALERTA DE AUDITORÍA:</strong> Hay <strong>${outdatedCount}</strong> ${groupByPrinter ? 'equipo(s)' : 'registro(s)'} cuya última auditoría no coincide con la fecha actual seleccionada (<strong>${refDate}</strong>).${modeNote}`;
+        } else {
+          banner.className = 'alert-banner alert-ok';
+          banner.innerHTML = `✅ <strong>AUDITORÍA AL DÍA:</strong> Todos los registros mostrados coinciden con la fecha actual (<strong>${refDate}</strong>).${modeNote}`;
+        }
+      } else {
+        banner.style.display = 'none';
+      }
+
+      btnExport.disabled = visibleRows.length === 0;
+
+      if (visibleRows.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="11" class="empty-state">No se encontraron registros con los filtros seleccionados.</td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = visibleRows.map(row => {
+        const isChecked = markedRowIds.has(row._rowKey);
+        const pctBadgeClass = row._minLevel === 0 ? 'badge-zero' : 'badge-low';
+        const auditBadgeClass = row._isToday ? 'badge-ok' : 'badge-warn';
+
+        const levelColHtml = groupByPrinter
+          ? `<span class="badge ${pctBadgeClass}">${row._minLevel.toFixed(0)}%</span>`
+          : (() => {
+              const pct = Math.max(0, Math.min(100, row._levelNum));
+              const isZero = pct === 0;
+              const colorClass = getSupplyBarColorClass(row._supplyName);
+              return `
+                <div class="single-bar-cell">
+                  <div class="supply-track ${isZero ? 'is-zero-track' : ''}">
+                    <div class="supply-fill ${colorClass}" style="width: ${pct}%;"></div>
+                  </div>
+                  <span class="supply-pct-text ${isZero ? 'is-zero-text' : ''}">${pct.toFixed(0)}%</span>
+                </div>
+              `;
+            })();
+
+        const suppliesHtml = groupByPrinter
+          ? `<div class="supply-bars-container">
+              ${row._suppliesList.map(s => renderSupplyGraphicRow(s)).join('')}
+            </div>`
+          : `<span class="cat-tag">[${row._category}]</span> ${row._supplyName}`;
+
+        return `
+          <tr class="${isChecked ? 'row-selected' : ''}">
+            <td>
+              <input type="checkbox" class="row-chk item-row-chk" data-key="${encodeURIComponent(row._rowKey)}" ${isChecked ? 'checked' : ''} />
+            </td>
+            <td>${levelColHtml}</td>
+            <td>${row._account || '-'}</td>
+            <td class="ip-cell">${row._ip || '-'}</td>
+            <td><strong>${row._serial || '-'}</strong></td>
+            <td>${row._brand}</td>
+            <td>${row['Model']}</td>
+            <td>${row._location || '-'}</td>
+            <td>${suppliesHtml}</td>
+            <td>${row._auditFull}</td>
+            <td><span class="badge ${auditBadgeClass}">${row._alerta}</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('.item-row-chk').forEach(chk => {
+        chk.addEventListener('change', (ev) => {
+          const key = decodeURIComponent(ev.target.dataset.key);
+          if (ev.target.checked) {
+            markedRowIds.add(key);
+          } else {
+            markedRowIds.delete(key);
+          }
+          updateSelectionCounter();
+
+          const tr = ev.target.closest('tr');
+          if (tr) tr.classList.toggle('row-selected', ev.target.checked);
+
+          if (onlyShowMarked) {
+            refreshVisibleRows();
+          }
+        });
+      });
+    }
+
+    btnExport.addEventListener('click', () => {
+      if (visibleRows.length === 0) return;
+
+      const groupByPrinter = chkGroupByPrinter.checked;
+
+      const exportRows = visibleRows.map(r => {
+        if (groupByPrinter) {
+          return {
+            'Nombre de Cuenta': r._account,
+            'Direccion IP': r._ip,
+            'Serial Number': r._serial,
+            'Manufacturer': r._brand,
+            'Model': r['Model'],
+            'Location': r._location,
+            'Cantidad Suministros Bajos': r._suppliesList.length,
+            'Suministros Bajos': r._suppliesText,
+            'Nivel Minimo %': r._minLevel,
+            'Last Supplies Audit Date': r._auditFull,
+            'Alerta_Auditoria': r._alerta
+          };
+        } else {
+          return {
+            'Nombre de Cuenta': r._account,
+            'Direccion IP': r._ip,
+            'Serial Number': r._serial,
+            'Manufacturer': r._brand,
+            'Model': r['Model'],
+            'Location': r._location,
+            'Categoria Homologada': r._category,
+            'Supply Name': r._supplyName,
+            'Level%': r._levelNum,
+            'Last Supplies Audit Date': r._auditFull,
+            'Alerta_Auditoria': r._alerta
+          };
+        }
+      });
+
+      const ws = XLSX.utils.json_to_sheet(exportRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, groupByPrinter ? 'Equipos_Agrupados' : 'Suministros_Filtrados');
+
+      const minPct = document.getElementById('minPct').value;
+      const maxPct = document.getElementById('maxPct').value;
+      const brandTag = brandFilter.value ? `_${brandFilter.value}` : '';
+      const markedTag = onlyShowMarked ? '_seleccionados' : '';
+      const suffix = groupByPrinter ? '_agrupado' : '';
+      XLSX.writeFile(wb, `suministros${brandTag}_${minPct}_a_${maxPct}_porciento${markedTag}${suffix}.xlsx`);
+    });
+  </script>
+</body>
+</html>
